@@ -230,9 +230,15 @@ def gen_site_map(dataset_ffp: Path, output_dir: Path):
     )
 
     spatial_plot.fig.colorbar(
-        position=spatial_plot.CB_POSITION, frame=["x+lVs30", "y+lm/s"]
+        position=spatial_plot.CB_POSITION, frame=["x+lV@-S30@- (m/s)"]
     )
-    spatial_plot.save(output_dir / f"site_map.{vs30.constants.FIG_FORMAT}")
+    # Small bottom margin so the colorbar label doesn't touch the image edge
+    spatial_plot.fig.savefig(
+        output_dir / f"site_map.{vs30.constants.FIG_FORMAT}",
+        dpi=vs30.constants.FIG_DPI,
+        anti_alias=True,
+        crop="+m0c/0c/0.15c/0c",
+    )
 
 
 @app.command("gen-pred-std-map")
@@ -388,7 +394,7 @@ def gen_vs30_map(
             cmap=True,
             fill=site_df["vs30"].values,
             style=site_style,
-            pen="0.1p,black",
+            pen="0.15p,white",
         )
 
         if test_site_df is not None:
@@ -1420,7 +1426,7 @@ def gen_residual_scatter_plot(
         frac=0.7,
         alpha=0.75,
         zorder=15,
-        label="LOESS Line",
+        label="Trend (LOESS)",
         quantiles=None,
     )
 
@@ -1668,7 +1674,7 @@ def gen_one_to_one_plot(
         frac=0.7,
         alpha=0.75,
         zorder=15,
-        label="LOESS Line",
+        label="Trend (LOESS)",
         quantiles=None,
     )
 
@@ -2032,152 +2038,73 @@ def gen_feature_trend_plots(
     plt.close()
 
 
-@app.command("predicted-std-vs30")
-def predicted_std_vs30(cv_model_results_dir: Path, output_dir: Path):
-    logger = mlt.utils.setup_logging()
-    _fig_settings(logger)
-
-    results_df = pd.read_parquet(cv_model_results_dir / "val_results.parquet")
-
-    fig, ax = plt.subplots(figsize=vs30.constants.FIG_SIZE)
-
-    vs30.plotting.model_perf_plots.plot_lowess_line(
-        results_df["pred_vs30"].values,
-        results_df["pred_vs30_std"].values,
-        ax,
-        "gray",
-        vs30.constants.FIG_LINEWIDTH,
-        zorder=15,
-        label="LOESS Line",
-        quantiles=None,
-        frac=0.7,
-        alpha=0.75,
-    )
-
-    for i, (k, color) in enumerate(vs30.constants.QUALITY_SCORE_COLORS.items()):
-        cur_results_df = results_df.loc[results_df["quality_score"] == k]
-        ax.scatter(
-            cur_results_df["pred_vs30"],
-            cur_results_df["pred_vs30_std"],
-            label=rf"{k} (N={len(cur_results_df)})",
-            # label=rf"{k}",
-            color=color,
-            zorder=10 - i,
-            s=vs30.constants.QUALITY_SCORE_MARKER_SIZE[k] * 0.25,
-            marker=vs30.constants.QUALITY_SCORE_MARKERS[k],
-        )
-
-    ax.text(
-        -0.125,
-        1.018,
-        "b)",
-        transform=ax.transAxes,
-        horizontalalignment="right",
-        verticalalignment="top",
-        fontweight="bold",
-    )
-
-    ax.grid(which="both", linewidth=0.5, alpha=0.5, linestyle="--")
-    ax.set_xlabel(r"Predicted $V_{S30}$ (m/s)", labelpad=-5)
-    ax.set_ylabel(r"Predicted $ln_{V_{S30}}$ Standard Deviation")
-    ax.set_xlim(
-        results_df["pred_vs30"].values.min() - 10,
-        results_df["pred_vs30"].values.max() + 10,
-    )
-
-    ax.set_xscale("log")
-    ax.xaxis.set_minor_formatter(mticker.NullFormatter())
-    ax.set_ylim(0, 0.7)
-    ax.legend(loc="lower right")
-
-    fig.subplots_adjust(left=0.15, right=0.99, top=0.9825, bottom=0.12)
-    # fig.tight_layout()
-    fig.savefig(
-        output_dir / f"predicted_std_vs30.{vs30.constants.FIG_FORMAT}",
-        dpi=vs30.constants.FIG_DPI,
-    )
-
-
 if __name__ == "__main__":
     app()
 
 
 ############## Archive
 
-# @app.command("input-variable-distribution")
-# def input_variable_distribution(
-#     dataset_ffp: Path,
-#     nz_dataset_ffp: Path,
-#     variable: vs30.constants.InputVariable,
-#     output_dir: Path,
-# ):
+# @app.command("predicted-std-vs30")
+# def predicted_std_vs30(cv_model_results_dir: Path, output_dir: Path):
 #     logger = mlt.utils.setup_logging()
-
 #     _fig_settings(logger)
 
-#     # Load input variable values
-#     dataset_df = pd.read_parquet(dataset_ffp)
-#     with xr.open_dataset(nz_dataset_ffp) as ds:
-#         variable_da = ds[variable]
+#     results_df = pd.read_parquet(cv_model_results_dir / "val_results.parquet")
 
-#     min_val, max_val = vs30.constants.INPUT_VARIABLE_CMAP_LIMITS[variable]
-#     bins = np.linspace(min_val, max_val, 25)
+#     fig, ax = plt.subplots(figsize=vs30.constants.FIG_SIZE)
 
-#     fig, (ax1, ax2) = mlt.plotting.get_fig_axes(
-#         2, 1, 2, ind_figsize=vs30.constants.FIG_SIZE, dpi=vs30.constants.FIG_DPI
+#     vs30.plotting.model_perf_plots.plot_lowess_line(
+#         results_df["pred_vs30"].values,
+#         results_df["pred_vs30_std"].values,
+#         ax,
+#         "gray",
+#         vs30.constants.FIG_LINEWIDTH,
+#         zorder=15,
+#         label="Trend (LOESS)",
+#         quantiles=None,
+#         frac=0.7,
+#         alpha=0.75,
 #     )
 
-#     hist_values_1, *_ = ax1.hist(
-#         np.clip(dataset_df[variable], min_val, max_val),
-#         bins=bins,
-#         color="tab:blue",
-#         edgecolor="black",
-#         density=True,
-#     )
-#     ax1.grid(linewidth=0.5, alpha=0.5, linestyle="--")
-#     ax1.set_ylabel("Frequency")
-#     ax1.set_xlim(min_val, max_val)
-#     ax1.set_xticklabels([])
+#     for i, (k, color) in enumerate(vs30.constants.QUALITY_SCORE_COLORS.items()):
+#         cur_results_df = results_df.loc[results_df["quality_score"] == k]
+#         ax.scatter(
+#             cur_results_df["pred_vs30"],
+#             cur_results_df["pred_vs30_std"],
+#             label=rf"{k} (N={len(cur_results_df)})",
+#             # label=rf"{k}",
+#             color=color,
+#             zorder=10 - i,
+#             s=vs30.constants.QUALITY_SCORE_MARKER_SIZE[k] * 0.25,
+#             marker=vs30.constants.QUALITY_SCORE_MARKERS[k],
+#         )
 
-#     ax1.text(
-#         0.025,
-#         0.97,
-#         "NZ Site Database",
-#         transform=ax1.transAxes,
-#         horizontalalignment="left",
+#     ax.text(
+#         -0.125,
+#         1.018,
+#         "b)",
+#         transform=ax.transAxes,
+#         horizontalalignment="right",
 #         verticalalignment="top",
 #         fontweight="bold",
 #     )
 
-#     hist_values_2, *_ = ax2.hist(
-#         np.clip(variable_da.values.flatten(), min_val, max_val),
-#         bins=bins,
-#         color="#911eb4",
-#         edgecolor="black",
-#         density=True,
-#     )
-#     ax2.grid(linewidth=0.5, alpha=0.5, linestyle="--")
-#     ax2.set_xlabel(vs30.constants.INPUT_VARIABLE_TO_NICE_NAME_MAPPING[variable])
-#     ax2.set_ylabel("Frequency")
-#     ax2.set_xlim(min_val, max_val)
-
-#     y_max = max(hist_values_1.max(), hist_values_2.max()) * 1.2
-#     ax1.set_ylim(0, y_max)
-#     ax2.set_ylim(0, y_max)
-
-#     ax2.text(
-#         0.025,
-#         0.97,
-#         "NZ Input Grid",
-#         transform=ax2.transAxes,
-#         horizontalalignment="left",
-#         verticalalignment="top",
-#         fontweight="bold",
+#     ax.grid(which="both", linewidth=0.5, alpha=0.5, linestyle="--")
+#     ax.set_xlabel(r"Predicted $V_{S30}$ (m/s)", labelpad=-5)
+#     ax.set_ylabel(r"Predicted $ln_{V_{S30}}$ Standard Deviation")
+#     ax.set_xlim(
+#         results_df["pred_vs30"].values.min() - 10,
+#         results_df["pred_vs30"].values.max() + 10,
 #     )
 
-#     fig.tight_layout()
+#     ax.set_xscale("log")
+#     ax.xaxis.set_minor_formatter(mticker.NullFormatter())
+#     ax.set_ylim(0, 0.7)
+#     ax.legend(loc="lower right")
+
+#     fig.subplots_adjust(left=0.15, right=0.99, top=0.9825, bottom=0.12)
+#     # fig.tight_layout()
 #     fig.savefig(
-#         output_dir / f"input_var_dist_{variable}.{vs30.constants.FIG_FORMAT}",
+#         output_dir / f"predicted_std_vs30.{vs30.constants.FIG_FORMAT}",
 #         dpi=vs30.constants.FIG_DPI,
 #     )
-#     plt.close(fig)
