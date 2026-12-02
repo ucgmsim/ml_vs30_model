@@ -156,7 +156,7 @@ def create_nz_quaternary_polygon_groups(
 
     for boundary in loader.group_boundaries.to_crs(vs30.constants.WGS84_EPSG_STR).geometry.values:
         folium.GeoJson(boundary, color="red").add_to(m)
-    m.save("/Users/claudy/dev/work/data/vs30/other/quaternary_clustering/final_grouping.html")
+    m.save(output_dir / "final_grouping.html")
 
 
 if __name__ == "__main__":

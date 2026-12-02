@@ -9,9 +9,7 @@ import xarray as xr
 
 import ml_tools as mlt
 
-from .configs import RunConfig, ModelType
-from . import utils
-from . import catboost_model
+from .configs import RunConfig
 from . import ngboost_model
 
 logger = logging.getLogger(__name__)
@@ -24,14 +22,7 @@ def run_feature_selection(
     Runs feature selection by epxloring the impact of each variable with
     respect to the base run configuration.
     """
-    if base_run_config.model_type is ModelType.CatBoost:
-        run_fn = catboost_model.cv_train
-    elif base_run_config.model_type == ModelType.NGBoost:
-        run_fn = ngboost_model.cv_train
-    else:
-        utils.raise_log(
-            ValueError, f"Unsupported model type: {base_run_config.model_type}"
-        )
+    run_fn = ngboost_model.cv_train
 
     # Run base
     if len(base_run_config.input_variables) > 0:
@@ -82,38 +73,14 @@ def run_feature_selection(
 
         metric_da = xr.load_dataarray(base_out_dir / cur_dir_name / "val_metrics.nc")
 
-        if base_run_config.model_type == ModelType.CatBoost:
-            best_iter = (
-                metric_da.mean(dim="cv_fold")
-                .sel(metric="RMSE")
-                .argmin(dim="iteration")
-                .item()
-            )
-            cur_results |= {
-                "best_iter": best_iter,
-                "best_rmse": metric_da.sel(iteration=best_iter, metric="RMSE")
-                .mean()
-                .item(),
-                "best_rmse_std": metric_da.sel(iteration=best_iter, metric="RMSE")
-                .mean()
-                .item(),
-            }
-        elif base_run_config.model_type == ModelType.NGBoost:
-            best_iters = metric_da.argmin(dim="iteration").sel(metric="LOGSCORE")
-            best_logscores = metric_da.sel(iteration=best_iters, metric="LOGSCORE")
-
-            best_iter = (
-                metric_da.mean(dim="cv_fold")
-                .sel(metric="LOGSCORE")
-                .argmin(dim="iteration")
-                .item()
-            )
-            cur_results |= {
-                "best_iter_mean": best_iters.mean().item(),
-                "best_iter_std": best_iters.std().item(),
-                "best_logscore_mean": best_logscores.mean().item(),
-                "best_logscore_std": best_logscores.std().item(),
-            }
+        best_iters = metric_da.argmin(dim="iteration").sel(metric="LOGSCORE")
+        best_logscores = metric_da.sel(iteration=best_iters, metric="LOGSCORE")
+        cur_results |= {
+            "best_iter_mean": best_iters.mean().item(),
+            "best_iter_std": best_iters.std().item(),
+            "best_logscore_mean": best_logscores.mean().item(),
+            "best_logscore_std": best_logscores.std().item(),
+        }
 
         results[variable] = cur_results
 

@@ -99,15 +99,6 @@ def pre_process_features(df: pd.DataFrame, run_config: RunConfig) -> pd.DataFram
                 ]
             )
 
-            # Drop any ignored quaternary regions
-            cols_to_drop = [
-                f"{constants.InputVariable.NZQuaternaryRegion}_{id}"
-                for id in constants.QUATERNARY_REGION_TO_ID_MAPPING[
-                    run_config.ignore_quaternary_regions
-                ].values
-            ]
-            scaled_input_df = scaled_input_df.drop(columns=cols_to_drop)
-
     for var in run_config.ordinal_variables:
         scaled_input_df[var] = df[var].astype(float)
 

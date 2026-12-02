@@ -1,7 +1,6 @@
 """Class for creating new input variables from existing raw data variables."""
 
 import logging
-from pathlib import Path
 
 import pandas as pd
 import numpy as np

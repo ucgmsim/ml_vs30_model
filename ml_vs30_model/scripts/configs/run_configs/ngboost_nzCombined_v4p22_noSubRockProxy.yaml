@@ -8,9 +8,6 @@ max_vs30_weight: 2.5
 apply_quality_sample_weight_factor: true
 q3_weight_factor: 0.5
 
-apply_mc_label_sampling: false
-mc_label_sampling_n: 50
-
 use_analytic_label_noise: true
 q3_sigma_l_override: 0.125
 
@@ -22,8 +19,6 @@ input_variables:
   - nzenvds_topo_roughness
   - elevation
   - nzenvds_topo_normalised_height
-
-ignore_quaternary_regions: null
 
 n_cv_folds: 100
 rel_results_dir: results/ind_results

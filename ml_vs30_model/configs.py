@@ -10,23 +10,7 @@ from . import constants
 
 
 class ModelType(StrEnum):
-    MLP = "mlp"
     NGBoost = "ngboost"
-    CatBoost = "catboost"
-
-
-@dataclasses.dataclass
-class CatboostModelConfig:
-    iterations: int
-
-    @classmethod
-    def from_dict(cls, config_dict: dict) -> "CatboostModelConfig":
-        return cls(**config_dict)
-
-    def to_dict(self) -> dict:
-        return {
-            "iterations": int(self.iterations),
-        }
 
 
 @dataclasses.dataclass
@@ -66,17 +50,9 @@ class RunConfig:
     rel_test_sites_ffp: str
     input_variables: list[str]
 
-    ignore_quaternary_regions: list[str] | None
 
     apply_vs30_sample_weights: bool
     max_vs30_weight: float
-
-    apply_mc_label_sampling: bool
-    mc_label_sampling_n: int
-    """
-    Whether to use Monte Carlo sampling of the labels,
-    and if so how many samples to draw per site.
-    """
 
     apply_quality_sample_weight_factor: bool
     q3_weight_factor: float
@@ -87,14 +63,13 @@ class RunConfig:
 
     rel_results_dir: str
 
-    model_config: CatboostModelConfig | NGBoostModelConfig
+    model_config: NGBoostModelConfig
     pre_process_categorial: bool
 
     use_analytic_label_noise: bool = False
     """
     If True, fits NGBoost with an analytic label-uncertainty likelihood
-    (v = sigma_hat^2 + sigma_L^2) instead of plain Normal, replacing MC label
-    sampling. Mutually exclusive with apply_mc_label_sampling.
+    (v = sigma_hat^2 + sigma_L^2) instead of plain Normal.
     """
     q3_sigma_l_override: float | None = None
     """
@@ -200,16 +175,9 @@ class RunConfig:
         """Creates an instance from the given config dictionary."""
         config_dict["model_type"] = ModelType(config_dict["model_type"])
 
-        if config_dict["model_type"] == ModelType.NGBoost:
-            config_dict["model_config"] = NGBoostModelConfig.from_dict(
-                config_dict["model_config"]
-            )
-        elif config_dict["model_type"] == ModelType.CatBoost:
-            config_dict["model_config"] = CatboostModelConfig.from_dict(
-                config_dict["model_config"]
-            )
-        else:
-            raise ValueError(f"Unsupported model type: {config_dict['model_type']}")
+        config_dict["model_config"] = NGBoostModelConfig.from_dict(
+            config_dict["model_config"]
+        )
 
         return cls(**config_dict)
 
@@ -227,16 +195,9 @@ class RunConfig:
             "rel_dataset_ffp": str(self.rel_dataset_ffp),
             "rel_test_sites_ffp": str(self.rel_test_sites_ffp),
             "input_variables": list(self.input_variables),
-            "ignore_quaternary_regions": (
-                list(self.ignore_quaternary_regions)
-                if self.ignore_quaternary_regions is not None
-                else None
-            ),
             "n_cv_folds": int(self.n_cv_folds),
             "rel_results_dir": str(self.rel_results_dir),
             "model_config": self.model_config.to_dict(),
-            "apply_mc_label_sampling": bool(self.apply_mc_label_sampling),
-            "mc_label_sampling_n": int(self.mc_label_sampling_n),
             "use_analytic_label_noise": bool(self.use_analytic_label_noise),
             "q3_sigma_l_override": (
                 float(self.q3_sigma_l_override)

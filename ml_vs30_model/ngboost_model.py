@@ -316,35 +316,9 @@ def run_model_training(
         val_X.isna().any(axis=0).sum() == 0
     ), f"Validation features contain NaN values in columns: {val_X.columns[val_X.isna().any(axis=0)].tolist()}"
 
-    assert not (
-        run_config.apply_mc_label_sampling and run_config.use_analytic_label_noise
-    ), "MC label sampling and analytic label-noise likelihood are mutually exclusive."
-
-    mod_training = run_config.apply_mc_label_sampling or run_config.use_analytic_label_noise
+    mod_training = run_config.use_analytic_label_noise
     mod_train_X, mod_train_y, mod_sample_weights = None, None, None
     mod_val_X, mod_val_y = None, None
-
-    # Label MC sampling
-    if run_config.apply_mc_label_sampling:
-        mod_train_X, mod_train_y, mod_sample_weights = None, None, None
-        logger.info(
-            f"Applying Monte Carlo sampling of the labels with {run_config.mc_label_sampling_n} samples per site."
-        )
-        sampled_labels = stats.norm.rvs(
-            loc=train_y.values[:, None],
-            scale=dataset_df.loc[train_y.index, "ln_vs30_std"].values[:, None],
-            size=(len(train_y), run_config.mc_label_sampling_n),
-        )
-
-        mod_train_X = np.repeat(
-            train_X.values[:, None, :], run_config.mc_label_sampling_n, axis=1
-        ).reshape(-1, train_X.shape[-1])
-        mod_train_y = sampled_labels.ravel()
-        mod_sample_weights = np.repeat(
-            sample_weights[:, None], run_config.mc_label_sampling_n, axis=1
-        ).ravel()
-
-        mod_val_X, mod_val_y = val_X, val_y
 
     # Analytic label-noise likelihood
     if run_config.use_analytic_label_noise:

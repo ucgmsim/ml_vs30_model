@@ -12,7 +12,6 @@ import numpy as np
 import pandas as pd
 import matplotlib.lines as mlines
 import matplotlib.patches as mpatches
-import matplotlib.ticker as mticker
 from matplotlib.legend_handler import HandlerTuple
 import matplotlib.pyplot as plt
 from scipy import stats

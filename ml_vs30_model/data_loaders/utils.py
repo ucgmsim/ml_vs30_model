@@ -26,7 +26,7 @@ def convert_dtype_and_handle_nodata(values: np.ndarray, no_data_value: float | i
             if no_data_value is not None and not np.isnan(no_data_value):
                 values[values == no_data_value] = np.nan
             values = utils.safe_cast(values, np.float32)
-    except OverflowError as e:
+    except OverflowError:
         utils.raise_log(
             OverflowError,
             f"Values for variable {variable} contain values out of bounds for target dtype: {values.dtype}",

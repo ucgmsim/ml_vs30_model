@@ -3,8 +3,8 @@
 # Break if any command fails
 set -e
 
-scripts_dir="/Users/claudy/dev/work/code/ml_vs30_model/ml_vs30_model/scripts"
-run_config_ffp="${scripts_dir}/configs/run_configs/ngboost_nzCombined_v4p21.yaml"
+scripts_dir="${0:A:h}"
+run_config_ffp="${scripts_dir}/configs/run_configs/ngboost_nzCombined_v4p22.yaml"
 dataset_ffp="${VS30_MODEL_BASE_DATA_DIR}/datasets/nz_combined.parquet"
 
 geyin_dataset_ffp="${VS30_MODEL_BASE_DATA_DIR}/datasets/us_geyin_maurer.parquet"
@@ -20,7 +20,7 @@ full_model_dir="${VS30_MODEL_BASE_DATA_DIR}/results/ind_results/1028_130945_full
 cv_model_slope_dir="${VS30_MODEL_BASE_DATA_DIR}/results/ind_results/1028_130833_ngboost_v4p22_slope"
 cv_model_noSubRockProxy_dir="${VS30_MODEL_BASE_DATA_DIR}/results/ind_results/1028_130858_ngboost_v4p22_noSubRockProxy"
 
-out_dir="/Users/claudy/dev/work/tmp/vs30_plots"
+out_dir="${1:?Usage: $0 <out-dir>}"
 
 default_fig_size="6.5, 4"
 default_font_size="8"

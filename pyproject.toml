@@ -5,21 +5,38 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "ml-vs30-model"
 # version = "0.1.0"
-description = "Add your description here"
+description = "Probabilistic ML-based VS30 model (NGBoost) for New Zealand"
 readme = "README.md"
 authors = [{name = "Claudio Schill"}]
 dynamic = ["version"]
 requires-python = ">=3.12,<3.13"
 dependencies = [
-    "ngboost",
+    "ngboost==0.5.11",
+    "scikit-learn",
+    "optuna",
+    "shap",
     "pandas",
     "numpy",
     "scipy",
     "xarray",
     "matplotlib",
     "seaborn",
+    "plotly",
     "einops",
+    "networkx",
+    "tqdm",
+    "typer",
+    "geopandas",
+    "shapely",
+    "rasterio",
+    "pyproj",
+    "folium",
+    "pygmt",
+    "rclone-python",
     "qcore-utils==2026.8.2",
+    "cs-ml-tools==2026.12.1",
+    "VarioCorreKrigE @ git+https://github.com/AaronJR474/VarioCorreKrigE.git@v2.0.0",
+    "pygmt-helper @ git+https://github.com/ucgmsim/pygmt_helper.git",
 ]
 
 [tool.setuptools_scm]

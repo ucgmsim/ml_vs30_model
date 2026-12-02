@@ -13,16 +13,14 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 from scipy import stats
-from catboost import CatBoostRegressor
 from ngboost import NGBRegressor
 import ml_tools as mlt
 
 
 from .plotting import model_perf_plots, spatial, feature_importance_plots
-from .configs import RunConfig, ModelType
+from .configs import RunConfig
 from . import pre_processing
 from . import constants
-from . import utils
 from . import data
 
 logger = logging.getLogger(__name__)
@@ -88,7 +86,7 @@ def compute_shap_values(
     run_config: RunConfig | None = None,
     train_results: pd.DataFrame | None = None,
     val_results: pd.DataFrame | None = None,
-    model: CatBoostRegressor | NGBRegressor | None = None,
+    model: NGBRegressor | None = None,
 ) -> None:
     """
     Computes SHAP values
@@ -101,13 +99,6 @@ def compute_shap_values(
         else run_config
     )
     assert run_config.scale_params is not None
-
-    if run_config.model_type not in [ModelType.CatBoost, ModelType.NGBoost]:
-        utils.raise_log(
-            NotImplementedError,
-            f"SHAP values computation not implemented for model type {run_config.model_type}",
-            logger,
-        )
 
     # Load data
     dataset_df = pd.read_parquet(run_config.dataset_ffp)
@@ -131,22 +122,9 @@ def compute_shap_values(
     assert val_results is None or val_results.index.equals(val_X.index)
 
     if model is None:
-        if run_config.model_type == ModelType.CatBoost:
-            model = CatBoostRegressor()
-            model.load_model(model_dir / "model.cbm")
-        elif run_config.model_type == ModelType.NGBoost:
-            model = mlt.utils.load_pickle(model_dir / "model.pkl")
-        else:
-            raise ValueError(
-                f"Unsupported model type {run_config.model_type} "
-                "for SHAP feature importance computation."
-            )
+        model = mlt.utils.load_pickle(model_dir / "model.pkl")
 
-    explainer = shap.TreeExplainer(
-        model,
-        train_X,
-        model_output="raw" if run_config.model_type == ModelType.CatBoost else 0,
-    )
+    explainer = shap.TreeExplainer(model, train_X, model_output=0)
     explainer_values = explainer(
         train_X if val_results is None else val_X, check_additivity=False
     )

@@ -14,39 +14,6 @@ app = typer.Typer(
 )
 
 
-@app.command("cv-train-nn")
-def cv_train_nn(
-    run_config_ffp: Path,
-    rel_dataset_ffp: Path,
-    n_cv_folds: int | None = None,
-    n_iterations: int | None = None,
-    apply_vs30_sample_weights: bool | None = None,
-    id_suffix: str | None = None,
-    run_post_processing: bool = True,
-):
-    """
-    Runs cross-validation training of the neural network model,
-    based on the provided configuration file.
-    """
-    mlt.utils.setup_logging()
-    run_config = vs30.RunConfig.from_config_kwargs(
-        run_config_ffp,
-        rel_dataset_ffp=rel_dataset_ffp,
-        n_cv_folds=n_cv_folds,
-        apply_vs30_sample_weights=apply_vs30_sample_weights,
-        iterations=n_iterations,
-    )
-
-    id_suffix = f"_{id_suffix}" if id_suffix is not None else ""
-    base_out_dir = (
-        run_config.results_dir / f"{mlt.utils.create_run_id(True)}{id_suffix}"
-    )
-
-    vs30.nn_model.cv_train(
-        run_config, base_out_dir, run_post_processing=run_post_processing
-    )
-
-
 @app.command("full-train-ngboost")
 def full_train_ngboost(
     run_config_ffp: Path,
@@ -143,76 +110,6 @@ def hp_opt_ngboost(
     )
 
 
-@app.command("cv-train-catboost")
-def cv_train_catboost(
-    run_config_ffp: Path,
-    rel_dataset_ffp: Path | None = None,
-    n_cv_folds: int | None = None,
-    n_iterations: int | None = None,
-    apply_vs30_sample_weights: bool | None = None,
-    id_suffix: str | None = None,
-    run_post_processing: bool = True,
-    extra_input_variables: list[str] | None = None,
-    n_procs: int = 1,
-):
-    """
-    Runs cross-validation training of the CatBoost model,
-    based on the provided configuration file.
-    """
-    mlt.utils.setup_logging()
-
-    run_config = vs30.RunConfig.from_config_kwargs(
-        run_config_ffp,
-        rel_dataset_ffp=rel_dataset_ffp,
-        n_cv_folds=n_cv_folds,
-        apply_vs30_sample_weights=apply_vs30_sample_weights,
-        iterations=n_iterations,
-        extra_input_variables=extra_input_variables,
-    )
-
-    id_suffix = f"_{id_suffix}" if id_suffix is not None else ""
-    base_out_dir = (
-        run_config.results_dir / f"{mlt.utils.create_run_id(True)}{id_suffix}"
-    )
-
-    vs30.catboost_model.cv_train(
-        run_config,
-        base_out_dir,
-        run_post_processing=run_post_processing,
-        n_procs=n_procs,
-    )
-
-
-@app.command("full-train-catboost")
-def full_train_catboost(
-    run_config_ffp: Path,
-    rel_dataset_ffp: Path | None = None,
-    n_iterations: int | None = None,
-    apply_vs30_sample_weights: bool | None = None,
-    id_suffix: str | None = None,
-    run_post_processing: bool = True,
-    extra_input_variables: list[str] | None = None,
-):
-    """
-    Runs training of the CatBoost model on the full dataset,
-    based on the provided configuration file.
-    """
-    mlt.utils.setup_logging()
-
-    run_config = vs30.RunConfig.from_config_kwargs(
-        run_config_ffp,
-        rel_dataset_ffp=rel_dataset_ffp,
-        apply_vs30_sample_weights=apply_vs30_sample_weights,
-        iterations=n_iterations,
-        extra_input_variables=extra_input_variables,
-    )
-
-    id_suffix = f"_{id_suffix}" if id_suffix is not None else ""
-    out_dir = run_config.results_dir / f"{mlt.utils.create_run_id(True)}{id_suffix}"
-
-    vs30.catboost_model.full_train(run_config, out_dir, run_post_processing)
-
-
 @app.command("run-cv-post-processing")
 def run_post_processing(results_dir: Path, gen_waterfall_plots: bool = False):
     """Runs post-processing on the results of a cross-validation training run"""
@@ -235,17 +132,7 @@ def estimate_vs30_nz(full_model_dir: Path, input_dataset_ffp: Path):
     """
     mlt.utils.setup_logging()
 
-    run_config = vs30.RunConfig.from_yaml(full_model_dir / "run_config.yaml")
-
-    if run_config.model_type == vs30.configs.ModelType.CatBoost:
-        ffp = vs30.catboost_model.estimate_vs30_nz(full_model_dir, input_dataset_ffp)
-    elif run_config.model_type == vs30.configs.ModelType.NGBoost:
-        ffp = vs30.ngboost_model.estimate_vs30_nz(full_model_dir, input_dataset_ffp)
-    else:
-        vs30.utils.raise_log(
-            NotImplementedError,
-            f"Model type {run_config.model_type} not supported for NZ-wide estimation.",
-        )
+    ffp = vs30.ngboost_model.estimate_vs30_nz(full_model_dir, input_dataset_ffp)
 
     # Create histogram
     ds = xr.open_dataset(ffp)
@@ -259,20 +146,10 @@ def estimate_vs30_nz(full_model_dir: Path, input_dataset_ffp: Path):
 def vs30_nz_geotiff(model_dir: Path):
     """
     Saves the kriged Vs30 and its standard deviation across New Zealand as a
-    2-band GeoTIFF. Only supported for NGBoost models, and requires kriged
-    Vs30 estimates to already exist in nz_vs30_results.nc.
+    2-band GeoTIFF. Requires kriged Vs30 estimates to already exist in
+    nz_vs30_results.nc.
     """
-    logger = mlt.utils.setup_logging()
-
-    run_config = vs30.RunConfig.from_yaml(model_dir / "run_config.yaml")
-
-    if run_config.model_type != vs30.configs.ModelType.NGBoost:
-        vs30.utils.raise_log(
-            NotImplementedError,
-            f"Model type {run_config.model_type} not supported for GeoTIFF export "
-            "(only NGBoost provides a native standard deviation).",
-            logger,
-        )
+    mlt.utils.setup_logging()
 
     vs30.ngboost_model.vs30_nz_geotiff(model_dir)
 
@@ -366,9 +243,6 @@ def add_grid_SHAP_values(
     Adds SHAP values for the input grid to the dataset used for the full model.
     """
     mlt.utils.setup_logging()
-
-    run_config = vs30.RunConfig.from_yaml(full_model_dir / "run_config.yaml")
-    assert run_config.model_type == vs30.configs.ModelType.NGBoost
 
     vs30.post_processing.add_grid_SHAP_values(
         full_model_dir, input_grid_ffp, n_procs=n_procs
