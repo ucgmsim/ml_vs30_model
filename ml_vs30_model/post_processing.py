@@ -842,8 +842,6 @@ def print_quality_bin_metrics(
     """
     Prints the actual residual (ln_residual) and standardised residual
     (ln_residual / pred_vs30_std) mean and std, grouped by quality_score.
-    Unweighted: also a KS test of the standardised residuals against N(0, 1)
-    (KS statistic and the 5% critical value, 1.36/sqrt(n)).
     Weighted: mean and std are weighted by the sample_weight column, no KS test.
     If include_label_std, the standardised residuals also account for the
     label uncertainty (see add_std_residuals), requires run_config.
